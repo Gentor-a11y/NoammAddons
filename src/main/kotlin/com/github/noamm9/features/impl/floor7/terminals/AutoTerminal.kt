@@ -25,6 +25,7 @@ object AutoTerminal: Feature("Automatically clicks terminals for you.") {
 
     private val autoMelody by ToggleSetting("Melody", true).section("Melody-AutoTerm")
     private val melodyFcDelay by ToggleSetting("First Click Delay", true).showIf { autoMelody.value }
+    private val melodyDelay by SliderSetting("Melody First Click", 250, 0, 400, 5, "ms").withDescription("First click delay for melody only. Other terminals use the Terminal Solver delay.").showIf { autoMelody.value && melodyFcDelay.value }
     private val melodySkip by ToggleSetting("Melody Skip").showIf { autoMelody.value }
     private val melodySkipMode by DropdownSetting("Skip Mode", 0, listOf("Edges", "All")).showIf { autoMelody.value && melodySkip.value }
     private val melodySkipFirstRow by ToggleSetting("Skip First Row").showIf { autoMelody.value && melodySkip.value }
@@ -106,7 +107,7 @@ object AutoTerminal: Feature("Automatically clicks terminals for you.") {
 
     private fun melodyTick() {
         if (! autoMelody.value) return
-        if (melodyFcDelay.value && checkFcDelay()) return
+        if (melodyFcDelay.value && checkMelodyFcDelay()) return
         val handler = currentHandler ?: return
         if (handler !is MelodyTerminal) return
         if (System.currentTimeMillis() - lastClickTime < 250) return
@@ -184,6 +185,7 @@ object AutoTerminal: Feature("Automatically clicks terminals for you.") {
     private val simScreen get() = mc.gui.screen() as? TerminalSimScreen
     private val currentHandler get() = simScreen?.terminal ?: TerminalListener.currentHandler
 
+    private fun checkMelodyFcDelay() = simScreen?.isFirstClickDelay() ?: (System.currentTimeMillis() - TerminalListener.initialOpenTime < melodyDelay.value)
     private fun checkFcDelay() = simScreen?.isFirstClickDelay() ?: TerminalListener.checkFcDelay()
     private fun TerminalClick.click() = simScreen?.click(this) ?: send()
     private fun clickSlot(slot: Int) = TerminalClick(slot).click()
